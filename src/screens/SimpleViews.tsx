@@ -8,6 +8,7 @@ import { BrandIcon, Icon } from "../components/Icon";
 import { skinStyle, SKINS, toneColor, type Skin, type ThemeMode } from "../theme";
 import { dashboard, language, mode, scenarios, setLanguage, setMode, setSkin, skin, replaceScenarios } from "../state";
 import { api } from "../lib/api";
+import { buildSkillCardView } from "../lib/inventory";
 import {
   buildImportSummaryLines, openScenarioCreate, requestConfirm, showToast,
 } from "../flows";
@@ -77,13 +78,19 @@ async function runProjectInspect(): Promise<void> {
   }
 }
 
+// 对齐原版 ProjectInspectionPanel:按助手分组,给出计数、被覆盖数与每个 Skill 的作用域;
+// 其后列出各助手在此项目中的写入位置。
 function renderProjectInspect() {
   const result = projectResult();
+  const assistants: Record<string, any>[] = Array.isArray(result?.assistants) ? result.assistants : [];
+  const targets = projectTargets();
+  const card = skinStyle(skin());
   return (
     <View style={{ gap: 8 }}>
       <Text style={{ color: token("foreground"), fontSize: 14, fontWeight: "650" }}>
         {t("projectInspection.title")}
       </Text>
+      <Text class="text-muted-foreground" style={{ fontSize: 12 }}>{t("projectInspection.hint")}</Text>
       <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
         <Input
           value={projectPathDraft()}
@@ -93,9 +100,9 @@ function renderProjectInspect() {
             flex: 1,
             backgroundColor: token("card"),
             color: token("foreground"),
-            borderWidth: skinStyle(skin()).borderWidth,
+            borderWidth: card.borderWidth,
             borderColor: token("border"),
-            borderRadius: skinStyle(skin()).radius,
+            borderRadius: card.radius,
             paddingHorizontal: 10,
             paddingVertical: 7,
             fontSize: 12,
@@ -105,21 +112,67 @@ function renderProjectInspect() {
           role="button"
           accessibilityLabel={t("projectInspection.inspect")}
           onPress={() => void runProjectInspect()}
-          style={{ paddingHorizontal: 14, paddingVertical: 7, backgroundColor: token("primary"), borderRadius: skinStyle(skin()).radius }}
+          style={{ paddingHorizontal: 14, paddingVertical: 7, backgroundColor: token("primary"), borderRadius: card.radius }}
         >
           <Text style={{ color: token("primary-foreground"), fontSize: 12, fontWeight: "600" }}>
-            {projectLoading() ? t("common.loading") : t("projectInspection.inspect")}
+            {projectLoading() ? t("projectInspection.inspecting") : t("projectInspection.inspect")}
           </Text>
         </View>
       </View>
-      {result ? (
+      {assistants.map((assistant) => {
+        const skills: Record<string, any>[] = Array.isArray(assistant.skills) ? assistant.skills : [];
+        return (
+          <View
+            style={{
+              gap: 6,
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+              backgroundColor: token("card"),
+              borderWidth: card.borderWidth,
+              borderColor: token("border"),
+              borderRadius: card.radius,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <BrandIcon name={String(assistant.icon || "")} size={16} />
+                <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "600" }}>{String(assistant.name)}</Text>
+              </View>
+              <Text class="text-muted-foreground" style={{ fontSize: 11 }}>
+                {t("projectInspection.counts", {
+                  total: skills.length,
+                  project: Number(assistant.project_count ?? 0),
+                  global: Number(assistant.global_count ?? 0),
+                })}
+              </Text>
+            </View>
+            {Number(assistant.shadowed_count ?? 0) > 0 ? (
+              <Stamp label={t("projectInspection.shadowed", { count: Number(assistant.shadowed_count) })} tone="warn" />
+            ) : null}
+            {skills.length === 0 ? (
+              <Text class="text-muted-foreground" style={{ fontSize: 12 }}>{t("projectInspection.empty")}</Text>
+            ) : (
+              skills.map((entry) => (
+                <Text class="text-muted-foreground" style={{ fontSize: 11 }}>
+                  {`${entry.scope === "project" ? t("projectInspection.scope.project") : t("projectInspection.scope.global")} · ${entry.manifest_title || entry.name} · ${buildSkillCardView(entry, t).managerLabel} · ${entry.path}`}
+                </Text>
+              ))
+            )}
+          </View>
+        );
+      })}
+      {result ? <Text class="text-muted-foreground" style={{ fontSize: 11 }}>{t("projectInspection.inferred")}</Text> : null}
+      {targets.length > 0 ? (
         <View style={{ gap: 4 }}>
-          <Text style={{ color: token("foreground"), fontSize: 12, fontWeight: "600" }}>
-            {JSON.stringify(result).slice(0, 400)}
-          </Text>
-          {projectTargets().map((target) => (
+          <Text class="text-muted-foreground" style={{ fontSize: 11, fontWeight: "600" }}>{t("install.planWrites")}</Text>
+          {targets.map((target) => (
             <Text class="text-muted-foreground" style={{ fontSize: 11 }}>
-              {`${target.assistant}: ${target.target_path}${target.exists ? t("summary.project.exists") : ""}${target.recommended ? t("summary.project.recommended") : ""}`}
+              {t("summary.project.target", {
+                assistant: target.assistant,
+                path: target.target_path,
+                exists: target.exists ? t("summary.project.exists") : "",
+                recommended: target.recommended ? t("summary.project.recommended") : "",
+              })}
             </Text>
           ))}
         </View>
