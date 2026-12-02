@@ -1,10 +1,12 @@
-# push master / PR / 手动：nsh check + nsh test，并构建 Windows 便携包与安装包。
+# push master / PR / 手动：nsh check + nsh test，并构建 Windows 便携包与安装包；
+# push v* tag 时额外签名并发布 GitHub Release。
 # NSH_VERSION 钉住 CLI 版本，须与 Cargo.toml 的 nsh-* 依赖一致，升级时一并更新。
 name: CI
 
 on:
   push:
     branches: [master]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -105,6 +107,7 @@ jobs:
             echo "repository secret NSH_UPDATE_KEY is not set" >&2
             exit 1
           fi
+          trap 'rm -f key.secret' EXIT
           printf '%s' "$NSH_UPDATE_KEY" > key.secret
           awk -v h="## $version" 'index($0, h) == 1 { f = 1; next } /^## /{ f = 0 } f' CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then
@@ -116,13 +119,14 @@ jobs:
             --base-url "https://github.com/yuluod/SkillMate-nsh/releases/download/$tag" \
             --notes notes.md \
             "dist/SkillMate-$version-windows-x86_64.zip"
-          rm key.secret
+          test -s latest.json
+          test -s latest.json.sig
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="$(jq -r .version nsh.json)"
           tag="${{ github.ref_name }}"
-          files=(latest.json "dist/SkillMate-$version-windows-x86_64.zip" "dist/SkillMate-setup.exe" "dist/SkillMate.zip")
+          files=(latest.json latest.json.sig "dist/SkillMate-$version-windows-x86_64.zip" "dist/SkillMate-setup.exe" "dist/SkillMate.zip")
           gh release create "$tag" --title "SkillMate $version" --notes-file notes.md "${files[@]}" \
             || gh release upload "$tag" --clobber "${files[@]}"
