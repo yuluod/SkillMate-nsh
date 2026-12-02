@@ -1,8 +1,8 @@
 {
   "name": "SkillMate",
   "id": "io.github.yuluod.skillmate.nsh",
-  "version": "0.1.1",
-  "build": 2,
+  "version": "0.1.2",
+  "build": 3,
   "rust": ".",
   "theme": "theme-ledger.json",
   "icon": { "windows": "app-icon.png" },
