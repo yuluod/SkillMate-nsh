@@ -1,7 +1,7 @@
 ﻿// 启用位置(含项目核验)、场景(CRUD)与设置(常规/应用/数据 三组七页)。
 // 组件只做壳,逻辑在 render*(从 JSX 调用,signal 读取被追踪)。
 import { signal, Text, View, token } from "nsh";
-import { t } from "nsh/i18n";
+import { t, type TranslationKey } from "nsh/i18n";
 import { Input } from "nsh/base";
 import { Stamp } from "../components/Stamp";
 import { BrandIcon, Icon } from "../components/Icon";
@@ -9,7 +9,7 @@ import { skinStyle, SKINS, toneColor, type Skin, type ThemeMode } from "../theme
 import { dashboard, language, mode, scenarios, setLanguage, setMode, setSkin, skin, replaceScenarios } from "../state";
 import { api } from "../lib/api";
 import {
-  buildImportSummaryLines, openScenarioCreate, requestConfirm, showToast, tt,
+  buildImportSummaryLines, openScenarioCreate, requestConfirm, showToast,
 } from "../flows";
 
 function renderAssistants() {
@@ -82,13 +82,13 @@ function renderProjectInspect() {
   return (
     <View style={{ gap: 8 }}>
       <Text style={{ color: token("foreground"), fontSize: 14, fontWeight: "650" }}>
-        {tt("project.title", "项目核验")}
+        {t("projectInspection.title")}
       </Text>
       <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
         <Input
           value={projectPathDraft()}
           onChange={({ value }: { value: string }) => projectPathDraft.set(value)}
-          placeholder={tt("project.placeholder", "项目目录绝对路径")}
+          placeholder={t("projectInspection.placeholder")}
           style={{
             flex: 1,
             backgroundColor: token("card"),
@@ -103,12 +103,12 @@ function renderProjectInspect() {
         />
         <View
           role="button"
-          accessibilityLabel={tt("project.inspect", "检查")}
+          accessibilityLabel={t("projectInspection.inspect")}
           onPress={() => void runProjectInspect()}
           style={{ paddingHorizontal: 14, paddingVertical: 7, backgroundColor: token("primary"), borderRadius: skinStyle(skin()).radius }}
         >
           <Text style={{ color: token("primary-foreground"), fontSize: 12, fontWeight: "600" }}>
-            {projectLoading() ? t("common.loading") : tt("project.inspect", "检查")}
+            {projectLoading() ? t("common.loading") : t("projectInspection.inspect")}
           </Text>
         </View>
       </View>
@@ -119,7 +119,7 @@ function renderProjectInspect() {
           </Text>
           {projectTargets().map((target) => (
             <Text class="text-muted-foreground" style={{ fontSize: 11 }}>
-              {`${target.assistant}: ${target.target_path}${target.exists ? " · " + tt("project.exists", "已存在") : ""}${target.recommended ? " · " + tt("project.recommended", "推荐") : ""}`}
+              {`${target.assistant}: ${target.target_path}${target.exists ? t("summary.project.exists") : ""}${target.recommended ? t("summary.project.recommended") : ""}`}
             </Text>
           ))}
         </View>
@@ -132,14 +132,15 @@ function renderProjectInspect() {
 const expandedScenario = signal<string | null>(null);
 
 function deleteScenarioConfirm(scenario: Record<string, any>): void {
+  const name = String(scenario.name ?? "");
   requestConfirm({
-    title: tt("scenarios.deleteTitle", "删除场景"),
-    body: String(scenario.name ?? ""),
-    confirmLabel: tt("scenarios.delete", "删除"),
+    title: t("scenarios.remove", { name }),
+    body: name,
+    confirmLabel: t("scenarios.delete"),
     danger: true,
     onConfirm: async () => {
       await api.deleteScenario(String(scenario.id));
-      showToast(tt("scenarios.deleted", "已删除"));
+      showToast(t("scenario.toast.deleted"));
       await refreshScenarios();
     },
   });
@@ -158,11 +159,11 @@ function renderScenarios() {
         <Text style={{ color: token("foreground"), fontSize: 14, fontWeight: "650" }}>{t("nav.scenarios")}</Text>
         <Text
           role="button"
-          accessibilityLabel={t("scenarios.create")}
+          accessibilityLabel={t("scenarios.save")}
           onPress={() => openScenarioCreate([])}
           style={{ color: token("primary"), fontSize: 12, fontWeight: "650", paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: token("primary"), borderRadius: skinStyle(skin()).radius }}
         >
-          {t("scenarios.create")}
+          {t("scenarios.save")}
         </Text>
       </View>
       {items.map((scenario) => {
@@ -208,7 +209,7 @@ function renderScenarios() {
                   <Text class="text-muted-foreground" style={{ fontSize: 11 }}>{path}</Text>
                 ))}
                 {((scenario.skill_ids ?? []) as string[]).length === 0 ? (
-                  <Text class="text-muted-foreground" style={{ fontSize: 11 }}>{tt("scenarios.empty", "没有成员 Skill")}</Text>
+                  <Text class="text-muted-foreground" style={{ fontSize: 11 }}>{t("scenarios.empty")}</Text>
                 ) : null}
               </View>
             ) : null}
@@ -289,26 +290,26 @@ function renderAppUpdate() {
   const status = appUpdateStatus();
   const info = appUpdateInfo();
   const statusLabels: Record<AppUpdateStatus, string> = {
-    idle: tt("appUpdate.idle", "未检查"),
-    checking: tt("appUpdate.checking", "检查中"),
-    current: tt("appUpdate.current", "已是最新"),
-    available: tt("appUpdate.available", "发现新版本"),
-    downloading: tt("appUpdate.downloading", "下载中"),
-    installing: tt("appUpdate.installing", "安装中,完成后将重启"),
-    error: tt("appUpdate.error", "检查失败"),
+    idle: t("settings.appUpdate.status.idle"),
+    checking: t("settings.appUpdate.status.checking"),
+    current: t("settings.appUpdate.status.current"),
+    available: t("settings.appUpdate.status.available"),
+    downloading: t("settings.appUpdate.status.downloading"),
+    installing: t("settings.appUpdate.status.installing"),
+    error: t("settings.appUpdate.status.error"),
   };
   const busy = status === "checking" || status === "downloading" || status === "installing";
   const primaryLabel =
     status === "idle" || status === "error"
-      ? tt("appUpdate.check", "检查更新")
+      ? t("settings.appUpdate.action.check")
       : status === "current"
-        ? tt("appUpdate.recheck", "重新检查")
+        ? t("settings.appUpdate.recheck")
         : status === "available"
-          ? tt("appUpdate.install", "下载并安装后重启")
+          ? t("settings.appUpdate.action.install")
           : t("common.loading");
   return (
     <View style={{ gap: 20 }}>
-      {renderSectionHeader(tt("settings.tabs.appUpdate", "应用更新"), tt("settings.appUpdateHint", "检查 SkillMate 新版本;更新包经签名校验,安装后自动重启。"))}
+      {renderSectionHeader(t("settings.tabs.appUpdate"), t("settings.appUpdate.checkHint"))}
       <View style={{ height: 1, backgroundColor: token("border") }} />
       <View style={{ gap: 10, maxWidth: 520 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -342,14 +343,14 @@ function renderAppUpdate() {
         {primaryLabel !== t("common.loading") || busy ? (
           <View style={{ flexDirection: "row", gap: 8 }}>
             {status === "available" && info?.canInstall ? (
-              primaryButton(tt("appUpdate.install", "下载并安装后重启"), () => void downloadAndInstallAppUpdate())
+              primaryButton(t("settings.appUpdate.action.install"), () => void downloadAndInstallAppUpdate())
             ) : (
               primaryButton(primaryLabel, () => void checkAppUpdate(), false, busy)
             )}
           </View>
         ) : null}
         <Text class="text-muted-foreground" style={{ fontSize: 11 }}>
-          {tt("appUpdate.devNote", "开发运行与无 updater 配置的包不提供更新检查。")}
+          {t("settings.appUpdate.devNote")}
         </Text>
       </View>
     </View>
@@ -379,16 +380,16 @@ async function loadPanelData(tab: string): Promise<void> {
 }
 
 function renderSettingsNav() {
-  const groups: { label: string; items: { id: SettingsTab; labelKey: string; icon: string }[] }[] = [
+  const groups: { label: string; items: { id: SettingsTab; labelKey: TranslationKey; icon: string }[] }[] = [
     {
-      label: tt("settings.group.general", "常规"),
+      label: t("settings.groups.general"),
       items: [
         { id: "language", labelKey: "settings.language", icon: "assistants" },
         { id: "appearance", labelKey: "settings.appearance", icon: "dashboard" },
       ],
     },
     {
-      label: tt("settings.group.app", "应用"),
+      label: t("settings.groups.application"),
       items: [
         { id: "backup", labelKey: "settings.tabs.backup", icon: "branch" },
         { id: "appUpdate", labelKey: "settings.tabs.appUpdate", icon: "updates" },
@@ -397,7 +398,7 @@ function renderSettingsNav() {
       ],
     },
     {
-      label: tt("settings.group.data", "数据"),
+      label: t("settings.groups.data"),
       items: [
         { id: "data", labelKey: "settings.tabs.data", icon: "updates" },
         { id: "profiles", labelKey: "settings.tabs.skillset", icon: "scenarios" },
@@ -430,7 +431,7 @@ function renderSettingsNav() {
           >
             <Icon name={item.icon} size={15} color={active ? token("primary") : token("muted-foreground")} />
             <Text style={{ color: active ? token("primary") : token("foreground"), fontSize: 13, fontWeight: active ? "650" : "400" }}>
-              {tt(item.labelKey, item.labelKey.split(".").pop() ?? "")}
+              {t(item.labelKey)}
             </Text>
           </View>
         );
@@ -496,13 +497,13 @@ function renderSkinPreviewMini(skinId: Skin) {
 }
 
 function renderSkinCards() {
-  const cards: { id: Skin; nameKey: string; hintKey: string; fallback: string; hint: string }[] = [
-    { id: "standard", nameKey: "settings.skin.standard", hintKey: "settings.skin.standardHint", fallback: "中性现代", hint: "纯白底与单一靛蓝,冷静克制的默认外观" },
-    { id: "ledger", nameKey: "settings.skin.ledger", hintKey: "settings.skin.ledgerHint", fallback: "经典", hint: "高分辨栏与紧凑状态标记(默认)" },
-    { id: "cardbox", nameKey: "settings.skin.cardbox", hintKey: "settings.skin.cardboxHint", fallback: "复古", hint: "直角边框与高对比质感" },
+  const cards: { id: Skin; nameKey: TranslationKey; hintKey: TranslationKey }[] = [
+    { id: "standard", nameKey: "settings.skin.standard", hintKey: "settings.skin.standardHint" },
+    { id: "ledger", nameKey: "settings.skin.ledger", hintKey: "settings.skin.ledgerHint" },
+    { id: "cardbox", nameKey: "settings.skin.cardbox", hintKey: "settings.skin.cardboxHint" },
   ];
   return (
-    <View role="radiogroup" accessibilityLabel={t("settings.skin")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+    <View role="radiogroup" accessibilityLabel={t("settings.skinLabel")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
       {cards.map((card) => {
         const active = skin() === card.id;
         const accent = active ? token("primary") : token("border");
@@ -523,10 +524,10 @@ function renderSkinCards() {
           >
             {renderSkinPreviewMini(card.id)}
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{tt(card.nameKey, card.fallback)}</Text>
+              <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{t(card.nameKey)}</Text>
               <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: active ? 4 : 1, borderColor: active ? token("primary") : token("border") }} />
             </View>
-            <Text class="text-muted-foreground" style={{ fontSize: 11 }}>{tt(card.hintKey, card.hint)}</Text>
+            <Text class="text-muted-foreground" style={{ fontSize: 11 }}>{t(card.hintKey)}</Text>
           </View>
         );
       })}
@@ -585,24 +586,25 @@ function renderBackup() {
   const draft = gitDraft() ?? { repoPath: "", remoteUrl: "", branch: "main" };
   return (
     <View style={{ gap: 20 }}>
-      {renderSectionHeader(tt("settings.tabs.backup", "Git 备份"), tt("settings.backupHint", "把受管 Skill 快照同步到私有 Git 仓库。"))}
+      {renderSectionHeader(t("settings.tabs.backup"), t("settings.backup.help"))}
       <View style={{ height: 1, backgroundColor: token("border") }} />
       <View style={{ gap: 8, maxWidth: 520 }}>
-        {fieldInput(draft.repoPath ?? "", (value) => gitDraft.set({ ...draft, repoPath: value }), tt("settings.backupRepo", "仓库本地路径"))}
-        {fieldInput(draft.remoteUrl ?? "", (value) => gitDraft.set({ ...draft, remoteUrl: value }), tt("settings.backupRemote", "远端 URL"))}
-        {fieldInput(draft.branch ?? "main", (value) => gitDraft.set({ ...draft, branch: value }), tt("settings.backupBranch", "分支"))}
+        {fieldInput(draft.repoPath ?? "", (value) => gitDraft.set({ ...draft, repoPath: value }), t("settings.backup.repoPath"))}
+        {fieldInput(draft.remoteUrl ?? "", (value) => gitDraft.set({ ...draft, remoteUrl: value }), t("settings.backup.remote"))}
+        {fieldInput(draft.branch ?? "main", (value) => gitDraft.set({ ...draft, branch: value }), t("settings.backup.branch"))}
         <View style={{ flexDirection: "row", gap: 8 }}>
           {primaryButton(t("common.save"), async () => {
             try {
               await api.setupGitBackup(draft.repoPath ?? "", draft.remoteUrl ?? "", draft.branch ?? "main");
-              showToast(tt("settings.backupSaved", "已配置"));
+              showToast(t("backup.toast.saved"));
             } catch (error) {
               showToast(error instanceof Error ? error.message : String(error), "error");
             }
           })}
-          {primaryButton(tt("settings.backupSync", "立即同步"), async () => {
+          {primaryButton(t("settings.syncNow"), async () => {
             try {
-              showToast(await api.syncToGit(tt("settings.backupMessage", "SkillMate 手动同步")));
+              // Git 提交说明,与原版一致,不随界面语言变化。
+              showToast(await api.syncToGit(`SkillMate sync ${new Date().toISOString()}`));
             } catch (error) {
               showToast(error instanceof Error ? error.message : String(error), "error");
             }
@@ -616,13 +618,13 @@ function renderBackup() {
 function renderPolicy() {
   const draft = policyDraft() ?? { mode: "off" };
   const modes: { id: string; label: string }[] = [
-    { id: "off", label: tt("policy.off", "仅提醒") },
-    { id: "trusted", label: tt("policy.trusted", "标准") },
-    { id: "critical", label: tt("policy.critical", "严格") },
+    { id: "off", label: t("settings.policy.off") },
+    { id: "trusted", label: t("settings.policy.trusted") },
+    { id: "critical", label: t("settings.policy.critical") },
   ];
   return (
     <View style={{ gap: 20 }}>
-      {renderSectionHeader(tt("settings.tabs.installPolicy", "安装安全"), tt("settings.policyHint", "控制添加与启用时对结构风险的处理强度。"))}
+      {renderSectionHeader(t("settings.tabs.installPolicy"), t("settings.policy.help"))}
       <View style={{ height: 1, backgroundColor: token("border") }} />
       <View style={{ gap: 10, maxWidth: 520 }}>
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -631,7 +633,7 @@ function renderPolicy() {
         {primaryButton(t("common.save"), async () => {
           try {
             await api.setInstallPolicy(JSON.stringify(draft));
-            showToast(tt("settings.policySaved", "安装策略已保存"));
+            showToast(t("policy.toast.saved"));
           } catch (error) {
             showToast(error instanceof Error ? error.message : String(error), "error");
           }
@@ -644,14 +646,14 @@ function renderPolicy() {
 function renderLibraryRoot() {
   return (
     <View style={{ gap: 20 }}>
-      {renderSectionHeader(tt("settings.tabs.library", "统一库位置"), tt("settings.libraryHint", "SkillMate 统一库的根目录;受管启用默认从这里连接。"))}
+      {renderSectionHeader(t("settings.tabs.library"), t("librarySettings.hint"))}
       <View style={{ height: 1, backgroundColor: token("border") }} />
       <View style={{ gap: 8, maxWidth: 520 }}>
-        {fieldInput(libraryRootDraft(), (value) => libraryRootDraft.set(value), tt("settings.libraryPlaceholder", "统一库根目录绝对路径"))}
+        {fieldInput(libraryRootDraft(), (value) => libraryRootDraft.set(value), t("librarySettings.path"))}
         {primaryButton(t("common.save"), async () => {
           try {
             await api.setLibraryRoot(libraryRootDraft().trim());
-            showToast(tt("settings.librarySaved", "统一库位置已更新"));
+            showToast(t("librarySettings.saved"));
           } catch (error) {
             showToast(error instanceof Error ? error.message : String(error), "error");
           }
@@ -664,12 +666,12 @@ function renderLibraryRoot() {
 function renderData() {
   return (
     <View style={{ gap: 24 }}>
-      {renderSectionHeader(tt("settings.tabs.data", "数据"), tt("settings.dataHint", "导出/导入完整库,以及应用环境清单。"))}
+      {renderSectionHeader(t("settings.tabs.data"), t("settings.data.help"))}
       <View style={{ height: 1, backgroundColor: token("border") }} />
       <View style={{ gap: 16, maxWidth: 560 }}>
-        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{tt("settings.dataExport", "导出库")}</Text>
-        {fieldInput(dataExportPath(), (value) => dataExportPath.set(value), tt("settings.dataExportPlaceholder", "导出文件绝对路径"))}
-        {primaryButton(tt("settings.dataExportAction", "导出"), async () => {
+        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{t("settings.data.export")}</Text>
+        {fieldInput(dataExportPath(), (value) => dataExportPath.set(value), t("settings.data.exportFile"))}
+        {primaryButton(t("settings.data.exportAction"), async () => {
           try {
             showToast(await api.exportLibrary(dataExportPath().trim()));
           } catch (error) {
@@ -677,17 +679,17 @@ function renderData() {
           }
         }, false)}
         <View style={{ height: 1, backgroundColor: token("border") }} />
-        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{tt("settings.dataImport", "导入库")}</Text>
-        {fieldInput(dataImportPath(), (value) => dataImportPath.set(value), tt("settings.dataImportPlaceholder", "库导出文件绝对路径"))}
-        {primaryButton(tt("settings.dataImportAction", "导入(合并)"), async () => {
+        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{t("settings.data.import")}</Text>
+        {fieldInput(dataImportPath(), (value) => dataImportPath.set(value), t("settings.data.importFile"))}
+        {primaryButton(t("settings.data.importAction"), async () => {
           try {
             const preview = await api.previewImportLibrary(dataImportPath().trim(), "merge") as unknown as Parameters<typeof buildImportSummaryLines>[0];
             const planToken = String(preview.plan_token ?? "");
             const lines = buildImportSummaryLines(preview);
             requestConfirm({
-              title: tt("settings.dataImportConfirm", "确认导入"),
+              title: t("settings.data.importConfirm"),
               body: lines.join("\n"),
-              confirmLabel: tt("settings.dataImportAction", "导入(合并)"),
+              confirmLabel: t("settings.data.importAction"),
               onConfirm: async () => {
                 showToast(await api.importLibrary(dataImportPath().trim(), "merge", planToken));
                 await refreshAll();
@@ -698,16 +700,16 @@ function renderData() {
           }
         }, false)}
         <View style={{ height: 1, backgroundColor: token("border") }} />
-        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{tt("settings.dataManifest", "应用环境清单")}</Text>
-        {fieldInput(manifestPath(), (value) => manifestPath.set(value), tt("settings.dataManifestPlaceholder", "skillmate.toml 绝对路径"))}
-        {primaryButton(tt("settings.dataManifestAction", "预览并应用"), async () => {
+        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{t("settings.data.applyManifest")}</Text>
+        {fieldInput(manifestPath(), (value) => manifestPath.set(value), t("manifest.toast.enterPath"))}
+        {primaryButton(t("settings.data.previewAndApply"), async () => {
           try {
             const preview = await api.previewApplySkillmateManifest(manifestPath().trim());
             const planToken = String(preview.plan_token ?? preview.planToken ?? "");
             requestConfirm({
-              title: tt("settings.dataManifestConfirm", "确认应用清单"),
+              title: t("settings.data.applyManifestConfirm"),
               body: String(preview.message ?? JSON.stringify(preview).slice(0, 300)),
-              confirmLabel: tt("settings.dataManifestAction", "预览并应用"),
+              confirmLabel: t("settings.data.previewAndApply"),
               onConfirm: async () => {
                 showToast(await api.applySkillmateManifest(manifestPath().trim(), planToken));
                 await refreshAll();
@@ -731,17 +733,17 @@ function renderProfiles() {
   const profiles = profilesList();
   return (
     <View style={{ gap: 20 }}>
-      {renderSectionHeader(tt("settings.tabs.skillset", "技能集"), tt("settings.profilesHint", "把当前启用状态保存为可复现组合,或一键应用。"))}
+      {renderSectionHeader(t("settings.tabs.skillset"), t("settings.skillset.profileHelp"))}
       <View style={{ height: 1, backgroundColor: token("border") }} />
       <View style={{ gap: 16, maxWidth: 560 }}>
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-          <View style={{ flex: 1 }}>{fieldInput(profileNameDraft(), (value) => profileNameDraft.set(value), tt("settings.profilesName", "技能集名称"))}</View>
-          {primaryButton(tt("settings.profilesSave", "保存当前"), async () => {
+          <View style={{ flex: 1 }}>{fieldInput(profileNameDraft(), (value) => profileNameDraft.set(value), t("settings.skillset.profileName"))}</View>
+          {primaryButton(t("settings.skillset.saveProfile"), async () => {
             try {
               await api.saveCurrentSkillProfile(profileNameDraft().trim(), "");
               profileNameDraft.set("");
               profilesList.set((await api.getSkillProfiles()).profiles ?? []);
-              showToast(tt("settings.profilesSaved", "技能集已保存"));
+              showToast(t("profile.toast.saved"));
             } catch (error) {
               showToast(error instanceof Error ? error.message : String(error), "error");
             }
@@ -767,19 +769,19 @@ function renderProfiles() {
               </View>
               <Text
                 role="button"
-                accessibilityLabel={tt("settings.profilesApply", "应用")}
+                accessibilityLabel={t("settings.skillset.applyProfile")}
                 onPress={() => void applyProfile(String(profile.id ?? ""))}
                 style={{ color: token("primary"), fontSize: 12, fontWeight: "650" }}
               >
-                {tt("settings.profilesApply", "应用")}
+                {t("settings.skillset.applyProfile")}
               </Text>
             </View>
           ))}
           {profiles.length === 0 ? (
-            <Text class="text-muted-foreground" style={{ fontSize: 12 }}>{tt("settings.profilesEmpty", "还没有技能集")}</Text>
+            <Text class="text-muted-foreground" style={{ fontSize: 12 }}>{t("settings.skillset.empty")}</Text>
           ) : null}
         </View>
-        {primaryButton(tt("settings.profilesRollback", "回滚上次应用"), async () => {
+        {primaryButton(t("settings.skillset.rollback"), async () => {
           try {
             showToast(await api.rollbackSkillProfile());
             await refreshAll();
@@ -797,9 +799,9 @@ async function applyProfile(profileId: string): Promise<void> {
     const preview = await api.previewApplySkillProfile(profileId);
     const planToken = String(preview.plan_token ?? preview.planToken ?? "");
     requestConfirm({
-      title: tt("settings.profilesApplyConfirm", "确认应用技能集"),
+      title: t("settings.skillset.applyProfileConfirm"),
       body: String(preview.message ?? JSON.stringify(preview).slice(0, 300)),
-      confirmLabel: tt("settings.profilesApply", "应用"),
+      confirmLabel: t("settings.skillset.applyProfile"),
       onConfirm: async () => {
         showToast(await api.applySkillProfile(profileId, planToken));
         await refreshAll();
@@ -811,23 +813,23 @@ async function applyProfile(profileId: string): Promise<void> {
 }
 
 function renderAppearance() {
-  const modeOptions: { id: ThemeMode; labelKey: string; fallback: string }[] = [
-    { id: "system", labelKey: "settings.theme.system", fallback: "跟随系统" },
-    { id: "light", labelKey: "settings.theme.light", fallback: "浅色" },
-    { id: "dark", labelKey: "settings.theme.dark", fallback: "深色" },
+  const modeOptions: { id: ThemeMode; labelKey: TranslationKey }[] = [
+    { id: "system", labelKey: "settings.theme.system" },
+    { id: "light", labelKey: "settings.theme.light" },
+    { id: "dark", labelKey: "settings.theme.dark" },
   ];
   return (
     <View style={{ gap: 20 }}>
-      {renderSectionHeader(tt("settings.appearance", "外观"), tt("settings.appearanceHint", "选择界面风格与明暗模式,立即生效并保存在本机。"))}
+      {renderSectionHeader(t("settings.appearance"), t("settings.appearanceHint"))}
       <View style={{ height: 1, backgroundColor: token("border") }} />
       <View style={{ gap: 10 }}>
-        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{t("settings.skin")}</Text>
+        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{t("settings.skinLabel")}</Text>
         {renderSkinCards()}
       </View>
       <View style={{ gap: 10 }}>
-        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{t("settings.theme")}</Text>
+        <Text style={{ color: token("foreground"), fontSize: 13, fontWeight: "650" }}>{t("settings.themeLabel")}</Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          {modeOptions.map((option) => renderPillOption(tt(option.labelKey, option.fallback), mode() === option.id, () => setMode(option.id)))}
+          {modeOptions.map((option) => renderPillOption(t(option.labelKey), mode() === option.id, () => setMode(option.id)))}
         </View>
       </View>
     </View>
@@ -841,7 +843,7 @@ function renderLanguage() {
   ];
   return (
     <View style={{ gap: 20 }}>
-      {renderSectionHeader(tt("settings.language", "界面语言"), tt("settings.languageHint", "语言切换立即生效,并保存在本机。"))}
+      {renderSectionHeader(t("settings.language"), t("settings.languageHint"))}
       <View style={{ height: 1, backgroundColor: token("border") }} />
       <View style={{ flexDirection: "row", gap: 8 }}>
         {options.map((option) => renderPillOption(option.label, language() === option.id, () => setLanguage(option.id)))}
@@ -853,13 +855,13 @@ function renderLanguage() {
 function renderSettings() {
   const current = settingsTab();
   const titles: Record<string, string> = {
-    language: tt("settings.language", "界面语言"),
-    appearance: tt("settings.appearance", "外观"),
-    backup: tt("settings.tabs.backup", "Git 备份"),
-    policy: tt("settings.tabs.installPolicy", "安装安全"),
-    libraryRoot: tt("settings.tabs.library", "统一库位置"),
-    data: tt("settings.tabs.data", "数据"),
-    profiles: tt("settings.tabs.skillset", "技能集"),
+    language: t("settings.language"),
+    appearance: t("settings.appearance"),
+    backup: t("settings.tabs.backup"),
+    policy: t("settings.tabs.installPolicy"),
+    libraryRoot: t("settings.tabs.library"),
+    data: t("settings.tabs.data"),
+    profiles: t("settings.tabs.skillset"),
   };
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start" }}>

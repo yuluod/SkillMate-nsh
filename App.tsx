@@ -1,7 +1,7 @@
 // 应用壳层,对齐原版布局:
 // 顶栏(logo + SkillMate / 右侧刷新)→ [侧栏(导航+徽标,设置沉底) | 内容区(页头+视图)]。
 import { mount, Scroll, Text, View, token } from "nsh";
-import { t } from "nsh/i18n";
+import { t, type TranslationKey } from "nsh/i18n";
 import { skinStyle } from "./src/theme";
 import { dashboard, focusSearch, loading, refresh, skin, view, type ViewId } from "./src/state";
 import { buildUniqueSkillInventory, buildSkillCardView } from "./src/lib/inventory";
@@ -12,7 +12,7 @@ import { DashboardView } from "./src/screens/DashboardView";
 import { SkillsView } from "./src/screens/SkillsView";
 import { AssistantsView, ScenariosView, SettingsView } from "./src/screens/SimpleViews";
 
-const NAV: { id: ViewId; icon: string; labelKey: string }[] = [
+const NAV: { id: ViewId; icon: string; labelKey: TranslationKey }[] = [
   { id: "dashboard", icon: "dashboard", labelKey: "nav.dashboard" },
   { id: "skills", icon: "skills", labelKey: "nav.skills" },
   { id: "assistants", icon: "assistants", labelKey: "nav.assistants" },
@@ -31,7 +31,7 @@ function navStats() {
   };
 }
 
-function renderNavItem(item: { id: ViewId; icon: string; labelKey: string }) {
+function renderNavItem(item: { id: ViewId; icon: string; labelKey: TranslationKey }) {
   const active = view() === item.id;
   const stats = navStats();
   return (

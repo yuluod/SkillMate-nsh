@@ -1,7 +1,7 @@
 ﻿// 技能库:筛选/搜索(名称+正文)/排序/标签与场景筛选/批量选择/列表+详情栏动作。
 // 组件只做壳,逻辑在 render*(从 JSX 调用,signal 读取被追踪)。
 import { signal, Text, View, token } from "nsh";
-import { t } from "nsh/i18n";
+import { t, type TranslationKey } from "nsh/i18n";
 import { Input } from "nsh/base";
 import { Stamp } from "../components/Stamp";
 import { Icon } from "../components/Icon";
@@ -18,10 +18,10 @@ import { api } from "../lib/api";
 import {
   filterByIgnored, openAdoptFlow, openInstallFlow, openMarket, openRollbackPreview,
   openScenarioCreate, openTagEditor, openTagManager, openTemplateCreate, openUpdatePreview,
-  requestConfirm, showIgnoredOnly, showUndoBar, showToast, toggleIgnoreConfirm, toggleShowIgnored, tt,
+  requestConfirm, showIgnoredOnly, showUndoBar, showToast, toggleIgnoreConfirm, toggleShowIgnored,
 } from "../flows";
 
-const FILTERS: { id: SkillFilter; labelKey: string }[] = [
+const FILTERS: { id: SkillFilter; labelKey: TranslationKey }[] = [
   { id: "all", labelKey: "skills.filterAll" },
   { id: "notEnabled", labelKey: "skills.filterNotEnabled" },
   { id: "updates", labelKey: "skills.filterUpdates" },
@@ -103,7 +103,7 @@ async function checkAllUpdates(): Promise<void> {
       if (item.hasUpdate) updated += 1;
     }
     syncByPath.set(merged);
-    showToast(tt("updates.checkedSummary", "检查完成,%{count} 个可更新").replace("%{count}", String(updated)));
+    showToast(t("updates.checkedSummary", { count: updated }));
     await refresh();
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), "error");
@@ -119,11 +119,11 @@ function toggleSelected(path: string): void {
 
 function renderHeaderActions() {
   const actions = [
-    { id: "header-add", label: tt("install.title.add", "添加 Skill"), primary: true, onPress: () => openInstallFlow("add") },
-    { id: "header-adopt", label: tt("adopt.title", "接管"), primary: false, onPress: () => openAdoptFlow() },
-    { id: "header-template", label: tt("template.title", "模板创建"), primary: false, onPress: () => openTemplateCreate() },
-    { id: "header-market", label: tt("market.title", "发现"), primary: false, onPress: () => openMarket() },
-    { id: "header-tags", label: tt("tags.title", "标签"), primary: false, onPress: () => openTagManager() },
+    { id: "header-add", label: t("install.title"), primary: true, onPress: () => openInstallFlow("add") },
+    { id: "header-adopt", label: t("adoption.action"), primary: false, onPress: () => openAdoptFlow() },
+    { id: "header-template", label: t("create.open"), primary: false, onPress: () => openTemplateCreate() },
+    { id: "header-market", label: t("market.title"), primary: false, onPress: () => openMarket() },
+    { id: "header-tags", label: t("skills.tagsAction"), primary: false, onPress: () => openTagManager() },
   ];
   return (
     <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
@@ -153,11 +153,11 @@ function renderHeaderActions() {
       ))}
       <Text
         role="button"
-        accessibilityLabel={tt("updates.checkAll", "批量检查更新")}
+        accessibilityLabel={t("updates.checkAll")}
         onPress={() => void checkAllUpdates()}
         style={{ color: token("primary"), fontSize: 12, fontWeight: "600", paddingHorizontal: 10, paddingVertical: 8 }}
       >
-        {tt("updates.checkAll", "批量检查更新")}
+        {t("updates.checkAll")}
       </Text>
     </View>
   );
@@ -179,23 +179,23 @@ function renderBatchBar(): ReturnType<typeof View> | null {
       }}
     >
       <Text style={{ color: token("foreground"), fontSize: 12, fontWeight: "600" }}>
-        {tt("skills.selectedCount", "已选 %{count} 项").replace("%{count}", String(selected.size))}
+        {t("skills.selected", { count: selected.size })}
       </Text>
       <Text
         role="button"
-        accessibilityLabel={t("scenarios.create")}
+        accessibilityLabel={t("scenarios.save")}
         onPress={() => openScenarioCreate([...selected])}
         style={{ color: token("primary"), fontSize: 12, fontWeight: "600" }}
       >
-        {t("scenarios.create")}
+        {t("scenarios.save")}
       </Text>
       <Text
         role="button"
-        accessibilityLabel={tt("tags.editorTitle", "编辑标签")}
+        accessibilityLabel={t("tags.edit")}
         onPress={() => openTagEditor([...selected])}
         style={{ color: token("primary"), fontSize: 12, fontWeight: "600" }}
       >
-        {tt("tags.editorTitle", "编辑标签")}
+        {t("tags.edit")}
       </Text>
       <Text
         role="button"
@@ -234,7 +234,7 @@ function renderSkillRow(row: Record<string, any>) {
     >
       <View
         role="button"
-        accessibilityLabel={tt("skills.select", "选择")}
+        accessibilityLabel={t("skills.select", { name: row.manifest_title || row.name || row.path })}
         accessibilityState={checked ? { checked: true } : undefined}
         onPress={() => toggleSelected(row.path)}
         style={{
@@ -350,14 +350,14 @@ async function checkNow(path: string): Promise<void> {
   }
 }
 
-function unlinkDeployment(path: string): void {
+function unlinkDeployment(path: string, name: string): void {
   requestConfirm({
-    title: tt("unlink.title", "停用"),
-    body: `${tt("unlink.body", "将移除此启用位置(保留统一库主副本)")}\n${path}`,
-    confirmLabel: tt("unlink.confirm", "停用"),
+    title: t("unlink.title"),
+    body: `${t("unlink.message", { name })}\n${path}`,
+    confirmLabel: t("unlink.action"),
     onConfirm: async () => {
       await api.unlinkSymlinkSkill(path);
-      showToast(tt("unlink.done", "已停用"));
+      showToast(t("unlink.done"));
       await refresh();
     },
   });
@@ -365,9 +365,9 @@ function unlinkDeployment(path: string): void {
 
 function trashSkillRow(path: string, name: string): void {
   requestConfirm({
-    title: tt("trash.title", "移除"),
-    body: `${tt("trash.body", "移入撤销暂存,期内可恢复")}\n${name}`,
-    confirmLabel: tt("trash.confirm", "移除"),
+    title: t("trash.title"),
+    body: `${t("trash.body")}\n${name}`,
+    confirmLabel: t("skills.removeAction"),
     danger: true,
     onConfirm: async () => {
       const receipt = await api.trashSkill(path);
@@ -398,21 +398,21 @@ function renderDetailActions(row: Record<string, any>) {
   }
   for (const deployment of row.deployments ?? []) {
     if (deployment.managed && deployment.isSymlink) {
-      buttons.push({ label: `${tt("unlink.confirm", "停用")} ${deployment.name}`, danger: true, onPress: () => unlinkDeployment(deployment.path) });
+      buttons.push({ label: `${t("unlink.action")} ${deployment.name}`, danger: true, onPress: () => unlinkDeployment(deployment.path, name) });
     }
   }
-  buttons.push({ label: tt("trash.confirm", "移除"), danger: true, onPress: () => trashSkillRow(row.path, name) });
+  buttons.push({ label: t("skills.removeAction"), danger: true, onPress: () => trashSkillRow(row.path, name) });
   if (!row.in_library) {
     const ignored = ignoredPaths().has(String(row.path));
     buttons.push({
-      label: ignored ? tt("skills.unignoreTitle", "取消忽略") : tt("skills.ignoreTitle", "忽略"),
+      label: ignored ? t("skills.unignoreAction") : t("skills.ignoreAction"),
       danger: false,
       onPress: () => toggleIgnoreConfirm(String(row.path), name, ignored),
     });
   }
   if (sync?.hasUpdate || sync?.canSync) {
     buttons.push({
-      label: tt("rollback.title", "回滚上一版本"),
+      label: t("rollbackPreview.title"),
       onPress: () => void openRollbackPreview(String(row.path), name),
     });
   }
@@ -477,7 +477,7 @@ function renderSkills() {
             query.set(value);
             scheduleBodySearch();
           }}
-          placeholder={tt("skills.searchHint", "搜索名称与正文")}
+          placeholder={t("skills.searchPlaceholder")}
           accessibilityLabel={t("common.search")}
           style={{
             flex: 1,
@@ -518,31 +518,31 @@ function renderSkills() {
         </Text>
         <Text
           role="button"
-          accessibilityLabel={tt("sort.updates", "有更新优先")}
+          accessibilityLabel={t("sort.updates")}
           onPress={() => sortMode.set("updates")}
           style={{ color: sortMode() === "updates" ? token("primary") : token("muted-foreground"), fontSize: 13, fontWeight: sortMode() === "updates" ? "650" : "400" }}
         >
-          {tt("sort.updates", "有更新优先")}
+          {t("sort.updates")}
         </Text>
         <View style={{ width: 1, height: 14, backgroundColor: token("border") }} />
         <Text
           role="button"
-          accessibilityLabel={showIgnoredOnly() ? tt("skills.showAll", "全部条目") : tt("skills.showIgnored", "已忽略")}
+          accessibilityLabel={showIgnoredOnly() ? t("skills.filterAll") : t("skills.filterIgnored")}
           onPress={() => toggleShowIgnored()}
           style={{ color: showIgnoredOnly() ? token("primary") : token("muted-foreground"), fontSize: 13, fontWeight: showIgnoredOnly() ? "650" : "400" }}
         >
-          {showIgnoredOnly() ? tt("skills.showAll", "全部条目") : tt("skills.showIgnored", "已忽略")}
+          {showIgnoredOnly() ? t("skills.filterAll") : t("skills.filterIgnored")}
         </Text>
       </View>
       {tags().length > 0 ? (
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
           <Text
             role="button"
-            accessibilityLabel={tt("tags.all", "全部标签")}
+            accessibilityLabel={t("skills.filterAll")}
             onPress={() => tagFilter.set(null)}
             style={{ color: tagFilter() === null ? token("primary") : token("muted-foreground"), fontSize: 12 }}
           >
-            {tt("tags.all", "全部标签")}
+            {t("skills.filterAll")}
           </Text>
           {tags().map((tag: Record<string, any>) => (
             <Text
@@ -560,11 +560,11 @@ function renderSkills() {
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
           <Text
             role="button"
-            accessibilityLabel={tt("scenarios.all", "全部场景")}
+            accessibilityLabel={t("skills.filterAll")}
             onPress={() => scenarioFilter.set(null)}
             style={{ color: scenarioFilter() === null ? token("primary") : token("muted-foreground"), fontSize: 12 }}
           >
-            {tt("scenarios.all", "全部场景")}
+            {t("skills.filterAll")}
           </Text>
           {scenarios().map((scenario: Record<string, any>) => (
             <Text

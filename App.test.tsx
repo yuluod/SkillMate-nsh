@@ -166,6 +166,6 @@ test("tag manager opens with the mocked tag", async () => {
   await app.press("text:技能库");
   await app.waitUntil(() => app.shows("id:header-tags"));
   await app.press("id:header-tags");
-  await app.waitUntil(() => app.shows("text:标签管理"));
+  await app.waitUntil(() => app.shows("text:管理标签"));
   expect(app.shows("text:写作")).toBe(true);
 });

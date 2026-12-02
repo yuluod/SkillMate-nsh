@@ -1,4 +1,19 @@
 {
+  "rollbackPreview": {
+    "title": "Roll back to previous version",
+    "confirm": "Confirm rollback"
+  },
+  "create": {
+    "title": "Create Skill from template",
+    "open": "New Skill",
+    "name": "Name (directory name)",
+    "descriptionHint": "One sentence on purpose and applicability, up to 1,024 characters",
+    "confirm": "Create",
+    "done": "Skill created. Enable it to your platforms now."
+  },
+  "adopt": {
+    "enterPath": "Enter the local folder"
+  },
   "workspace": {
     "title": "Project workspace",
     "project": "Project",
@@ -32,6 +47,7 @@
     }
   },
   "scenarios": {
+    "delete": "Delete",
     "filter": "View collection",
     "enable": "Enable scenario",
     "enableHint": "Open a batch preview, select a project and agents, then confirm. This adds missing deployments without removing other Skills. Each location is applied separately; partial failures are reported.",
@@ -74,6 +90,7 @@
     "remove": "Delete scenario %{name}"
   },
   "updatePreview": {
+    "noFiles": "No file changes to show",
     "action": "Preview update",
     "title": "Update impact and file changes",
     "loading": "Fetching upstream content and comparing…",
@@ -259,6 +276,7 @@
     "review": "View"
   },
   "market": {
+    "noSource": "This result has no installable source",
     "title": "Add a Skill",
     "subtitle": "Find a Skill from public sources, review its structure and risks, add it to the library, then enable it when needed.",
     "source": "Search source",
@@ -297,6 +315,8 @@
     "versions": "%{count} content versions"
   },
   "trash": {
+    "undoHint": "Moved to trash",
+    "body": "Moved to the undoable trash. You can undo for 8 seconds.",
     "title": "Move to undoable trash",
     "message": "Remove “%{name}”? %{shared}You can undo this for 60 seconds.",
     "shared": "This directory is shared by %{assistants}. Removing it affects all of those platforms. ",
@@ -343,6 +363,13 @@
     "failed": "Preview failed: %{message}"
   },
   "skills": {
+    "ignoreAction": "Ignore this entry",
+    "unignoreAction": "Unignore",
+    "filterIgnored": "Ignored",
+    "ignoreDone": "Entry ignored. Find it under the Ignored view.",
+    "unignoreDone": "Entry unignored and visible again",
+    "ignoreBody": "Hide this entry from the default list; files are kept",
+    "unignoreBody": "Show this entry again",
     "skillsCliHint": "Installed by skills CLI; run npx skills update %{name} to update",
     "details": "Skill details",
     "columnSkill": "Skill",
@@ -422,6 +449,8 @@
     "removeAction": "Remove"
   },
   "settings": {
+    "skinLabel": "Interface style",
+    "themeLabel": "Color mode",
     "language": "Interface language",
     "languageHint": "Changes apply immediately and are stored on this device.",
     "appearance": "Appearance",
@@ -467,6 +496,7 @@
     "syncing": "Syncing",
     "syncNow": "Sync now",
     "appUpdate": {
+      "devNote": "Development runs and packages built without updater settings do not check for updates.",
       "available": "A new version is ready to install",
       "checkHint": "Check the latest stable version on GitHub Releases",
       "autoCheck": "Check for updates on startup",
@@ -514,6 +544,12 @@
       "reload": "Reload"
     },
     "data": {
+      "exportAction": "Export",
+      "importAction": "Import (merge)",
+      "importConfirm": "Confirm import",
+      "applyManifest": "Apply a manifest",
+      "previewAndApply": "Preview and apply",
+      "applyManifestConfirm": "Confirm applying the manifest",
       "exportFile": "Export file",
       "export": "Export organization data",
       "importFile": "Import file",
@@ -542,6 +578,9 @@
       "importScenario": "Import scenarios"
     },
     "skillset": {
+      "applyProfile": "Apply",
+      "applyProfileConfirm": "Confirm applying the Profile",
+      "empty": "No profiles yet",
       "projectLock": "Project lock manifest",
       "projectHelp": "Export managed project Skills to skillmate.toml in the project root. Paths and record order are normalized for version control.",
       "exportProject": "Export project lock manifest",
@@ -597,6 +636,7 @@
     "diagnostics": "%{count} scan diagnostics"
   },
   "updates": {
+    "checkedSummary": "Check complete; %{count} updates available",
     "checkAll": "Check for updates",
     "current": "Current",
     "state": {
@@ -634,6 +674,12 @@
     "unmanaged": "Unmanaged"
   },
   "install": {
+    "assistant": "Assistant",
+    "mode": {
+      "library": "Library only",
+      "copy": "Global copy",
+      "symlink": "Project link"
+    },
     "title": "Add Skill",
     "source": "Skill source",
     "sourcePlaceholder": "Git URL, owner/repo, GitHub tree URL, or local directory",
@@ -708,6 +754,7 @@
       "failed": "Add or enable failed: %{message}"
     },
     "action": {
+      "analyze": "Analyze",
       "install": "Add and enable",
       "selectSkill": "Choose a Skill first",
       "add": "Add to library",
@@ -814,6 +861,7 @@
     "cancel": "Cancel"
   },
   "sort": {
+    "updates": "Updates first",
     "name": "Name",
     "time": "Date"
   },

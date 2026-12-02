@@ -2,7 +2,11 @@
 // 合并规则保持一致:同一逻辑 Skill 的多平台部署与库主副本归一为一行,
 // 身份 = symlink_source(库主副本路径)或实体路径。
 
-type TFn = (key: string, values?: Record<string, unknown>) => string;
+import type { t, TranslationKey } from "nsh/i18n";
+
+// 这里的 key 多为运行时拼出(prefix + 状态码),无法逐个静态校验:
+// 接收应用真实的 t,在 localized() 一处对 key 做收窄。
+type TFn = typeof t;
 
 type AnySkill = Record<string, any>;
 
@@ -75,7 +79,7 @@ const CHECKABLE_ORIGIN_KINDS = new Set(["git", "local", "npm", "legacy_npm", "pi
 
 function localized(t: TFn | undefined, key: string, fallback: string, values: Record<string, unknown> = {}): string {
   if (typeof t === "function") {
-    const translated = t(key, values);
+    const translated = t(key as TranslationKey, values as never);
     if (translated && translated !== key) return translated;
   }
   return fallback.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`));

@@ -1,12 +1,6 @@
 ﻿// 全局浮层与写流程状态:toast、确认弹窗、撤销条、安装/启用弹窗、更新预览弹窗。
 // 全部走「组件壳 + render*(JSX 链上读 signal)」模式。
 import { signal } from "nsh";
-
-// 缺键回退:rust-i18n 缺失时返回 <locale>.<key>,据此落到原文。
-export function tt(key: string, fallback: string): string {
-  const value = t(key);
-  return value.includes(key) ? fallback : value;
-}
 import { t } from "nsh/i18n";
 import { api, type InstallPreview, type InstallResult, type TrashReceipt, type UpdatePreview } from "./lib/api";
 import { refresh } from "./state";
@@ -76,7 +70,7 @@ export async function undoTrash(): Promise<void> {
   undoBar.set(null);
   try {
     await api.restoreTrashedSkill(current.receipt.token);
-    showToast(tt("toast.restored", "已恢复"));
+    showToast(t("trash.restored", { name: current.receipt.name || current.receipt.path }));
     await refresh();
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), "error");
@@ -132,7 +126,7 @@ export async function runInstallPreview(): Promise<void> {
   const context = installContext();
   const packageValue = context.packageValue.trim();
   if (!packageValue || !context.assistantName) {
-    installError.set(tt("install.needInput", "请填写来源与目标助手"));
+    installError.set(!packageValue ? t("install.toast.enterSource") : t("install.toast.chooseAssistant"));
     return;
   }
   installPreviewing.set(true);
@@ -231,7 +225,7 @@ export function openAdoptFlow(): void {
 export async function runAdoptPreview(): Promise<void> {
   if (adoptPreviewing() || adoptApplying()) return;
   if (!adoptPath().trim() || !adoptAssistant().trim()) {
-    adoptError.set(tt("adopt.needInput", "请填写目录与目标助手"));
+    adoptError.set(!adoptPath().trim() ? t("adopt.enterPath") : t("install.toast.chooseAssistant"));
     return;
   }
   adoptPreviewing.set(true);
@@ -282,7 +276,7 @@ export async function createTag(): Promise<void> {
   try {
     await api.addTag(tagNameDraft().trim(), tagColorDraft());
     tagNameDraft.set("");
-    showToast(tt("tags.created", "标签已创建"));
+    showToast(t("tags.added"));
     await refresh();
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), "error");
@@ -293,13 +287,13 @@ export async function createTag(): Promise<void> {
 
 export function deleteTagConfirm(tagId: string, name: string): void {
   requestConfirm({
-    title: tt("tags.deleteTitle", "删除标签"),
+    title: t("tags.deleteTitle"),
     body: name,
-    confirmLabel: tt("tags.delete", "删除"),
+    confirmLabel: t("tags.delete"),
     danger: true,
     onConfirm: async () => {
       await api.deleteTag(tagId);
-      showToast(tt("tags.deleted", "已删除"));
+      showToast(t("tags.deleted"));
       await refresh();
     },
   });
@@ -333,8 +327,8 @@ export async function applyTagsToSelection(tagName: string, remove: boolean): Pr
     }
     showToast(
       remove
-        ? tt("tags.removedFrom", "已从 %{count} 项移除标签").replace("%{count}", String(applied))
-        : tt("tags.appliedTo", "已为 %{count} 项添加标签").replace("%{count}", String(applied)),
+        ? t("tags.updated")
+        : t("tags.addedMany"),
     );
     tagEditorOpen.set(false);
     await refresh();
@@ -365,7 +359,7 @@ export async function createScenarioNow(): Promise<void> {
   try {
     await api.createScenario(scenarioNameDraft().trim(), scenarioDescDraft().trim(), scenarioSelected());
     scenarioCreateOpen.set(false);
-    showToast(tt("scenarios.created", "场景已创建"));
+    showToast(t("scenario.toast.created"));
     await refresh();
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), "error");
@@ -392,21 +386,21 @@ export function buildImportSummaryLines(preview: ImportSummary): string[] {
   const lines: string[] = [];
   if (preview.replace_existing) {
     if (preview.existing_tags_to_remove > 0) {
-      lines.push(tt("summary.import.removeTags", "将清空现有 %{count} 个标签").replace("%{count}", String(preview.existing_tags_to_remove)));
+      lines.push(t("summary.import.removeTags", { count: preview.existing_tags_to_remove }));
     }
     if (preview.existing_scenarios_to_remove > 0) {
-      lines.push(tt("summary.import.removeScenarios", "将清空现有 %{count} 个组合").replace("%{count}", String(preview.existing_scenarios_to_remove)));
+      lines.push(t("summary.import.removeScenarios", { count: preview.existing_scenarios_to_remove }));
     }
     if (preview.existing_skill_tag_mappings_to_remove > 0) {
-      lines.push(tt("summary.import.removeMappings", "将清空现有 %{count} 条 Skill 标签映射").replace("%{count}", String(preview.existing_skill_tag_mappings_to_remove)));
+      lines.push(t("summary.import.removeMappings", { count: preview.existing_skill_tag_mappings_to_remove }));
     }
   }
-  if (preview.tags_to_add > 0) lines.push(tt("summary.import.addTags", "将新增 %{count} 个标签").replace("%{count}", String(preview.tags_to_add)));
-  if (preview.tags_to_replace > 0) lines.push(tt("summary.import.replaceTags", "将覆盖 %{count} 个标签").replace("%{count}", String(preview.tags_to_replace)));
-  if (preview.scenarios_to_add > 0) lines.push(tt("summary.import.addScenarios", "将新增 %{count} 个组合").replace("%{count}", String(preview.scenarios_to_add)));
-  if (preview.scenarios_to_replace > 0) lines.push(tt("summary.import.replaceScenarios", "将覆盖 %{count} 个组合").replace("%{count}", String(preview.scenarios_to_replace)));
-  if (preview.skill_tag_writes > 0) lines.push(tt("summary.import.writeMappings", "将写入 %{count} 条 Skill 标签映射").replace("%{count}", String(preview.skill_tag_writes)));
-  return lines.length > 0 ? lines : [tt("summary.import.noChanges", "未检测到可导入的组织数据变化")];
+  if (preview.tags_to_add > 0) lines.push(t("summary.import.addTags", { count: preview.tags_to_add }));
+  if (preview.tags_to_replace > 0) lines.push(t("summary.import.replaceTags", { count: preview.tags_to_replace }));
+  if (preview.scenarios_to_add > 0) lines.push(t("summary.import.addScenarios", { count: preview.scenarios_to_add }));
+  if (preview.scenarios_to_replace > 0) lines.push(t("summary.import.replaceScenarios", { count: preview.scenarios_to_replace }));
+  if (preview.skill_tag_writes > 0) lines.push(t("summary.import.writeMappings", { count: preview.skill_tag_writes }));
+  return lines.length > 0 ? lines : [t("summary.import.noChanges")];
 }
 
 // ---- 漂移组检测(供概览行) ----
@@ -545,7 +539,7 @@ export async function createTemplateSkill(): Promise<void> {
     }
     const path = await api.createLibrarySkill(templateNameDraft().trim(), templateDescDraft().trim());
     templateOpen.set(false);
-    showToast(tt("template.created", "已从模板创建") + "\n" + path, "info");
+    showToast(t("create.done") + "\n" + path, "info");
     await refresh();
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), "error");
@@ -559,14 +553,14 @@ export async function createTemplateSkill(): Promise<void> {
 
 export function toggleIgnoreConfirm(path: string, name: string, ignored: boolean): void {
   requestConfirm({
-    title: ignored ? tt("skills.unignoreTitle", "取消忽略") : tt("skills.ignoreTitle", "忽略"),
+    title: ignored ? t("skills.unignoreAction") : t("skills.ignoreAction"),
     body: ignored
-      ? tt("skills.unignoreBody", "重新显示该条目") + "\n" + name
-      : tt("skills.ignoreBody", "从默认列表隐藏(不删除文件)") + "\n" + name,
-    confirmLabel: ignored ? tt("skills.unignoreTitle", "取消忽略") : tt("skills.ignoreTitle", "忽略"),
+      ? t("skills.unignoreBody") + "\n" + name
+      : t("skills.ignoreBody") + "\n" + name,
+    confirmLabel: ignored ? t("skills.unignoreAction") : t("skills.ignoreAction"),
     onConfirm: async () => {
       await api.setSkillIgnore(path, !ignored);
-      showToast(ignored ? tt("skills.unignored", "已取消忽略") : tt("skills.ignored", "已忽略"));
+      showToast(ignored ? t("skills.unignoreDone") : t("skills.ignoreDone"));
       await refresh();
     },
   });
@@ -630,7 +624,7 @@ export async function runMarketSearch(): Promise<void> {
 export function installMarketItem(item: Record<string, any>): void {
   const source = marketInstallSource(item);
   if (!source) {
-    showToast(tt("market.noSource", "该结果没有可安装来源"), "error");
+    showToast(t("market.noSource"), "error");
     return;
   }
   const preferredSkillId = typeof item.skill_id === "string" ? item.skill_id.trim() : "";

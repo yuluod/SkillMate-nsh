@@ -1,4 +1,19 @@
 {
+  "rollbackPreview": {
+    "title": "回滚到上一版本",
+    "confirm": "确认回滚"
+  },
+  "create": {
+    "title": "从模板创建 Skill",
+    "open": "新建 Skill",
+    "name": "名称（目录名）",
+    "descriptionHint": "一句话说明用途与适用场景，最多 1024 字符",
+    "confirm": "创建",
+    "done": "Skill 已创建，可直接启用到各平台"
+  },
+  "adopt": {
+    "enterPath": "请输入本地目录"
+  },
   "workspace": {
     "title": "项目工作区",
     "project": "项目",
@@ -32,6 +47,7 @@
     }
   },
   "scenarios": {
+    "delete": "删除",
     "filter": "查看组合",
     "enable": "启用此场景",
     "enableHint": "启用场景会打开批量预览，选择项目与平台后确认；只补齐启用位置，不移除其他 Skills。各位置独立执行，失败时会报告部分完成结果。",
@@ -74,6 +90,7 @@
     "remove": "删除场景 %{name}"
   },
   "updatePreview": {
+    "noFiles": "无文件差异明细",
     "action": "预览更新",
     "title": "更新影响与文件变化",
     "loading": "正在获取上游内容并比较…",
@@ -259,6 +276,7 @@
     "review": "查看"
   },
   "market": {
+    "noSource": "该结果没有可安装来源",
     "title": "添加 Skill",
     "subtitle": "从公开来源查找 Skill；检查结构与风险后添加到库，需要使用时再单独启用。",
     "source": "查找来源",
@@ -297,6 +315,8 @@
     "versions": "%{count} 个内容版本"
   },
   "trash": {
+    "undoHint": "已移入撤销暂存",
+    "body": "移入撤销暂存,8 秒内可撤销",
     "title": "移入可撤销暂存区",
     "message": "确定要移除「%{name}」吗？%{shared}你可以在 60 秒内撤销。",
     "shared": "该目录同时被 %{assistants} 使用，移除后这些平台都会失去该 Skill。",
@@ -343,6 +363,13 @@
     "failed": "预览失败：%{message}"
   },
   "skills": {
+    "ignoreAction": "忽略此条目",
+    "unignoreAction": "取消忽略",
+    "filterIgnored": "已忽略",
+    "ignoreDone": "已忽略该条目，可在「已忽略」视图找回",
+    "unignoreDone": "已取消忽略，条目恢复展示",
+    "ignoreBody": "从默认列表隐藏(不删除文件)",
+    "unignoreBody": "重新显示该条目",
     "skillsCliHint": "由 skills CLI 安装；更新请运行 npx skills update %{name}",
     "details": "技能详情",
     "columnSkill": "技能",
@@ -422,6 +449,8 @@
     "removeAction": "移除"
   },
   "settings": {
+    "skinLabel": "界面风格",
+    "themeLabel": "明暗模式",
     "language": "界面语言",
     "languageHint": "语言切换立即生效，并保存在本机。",
     "appearance": "外观",
@@ -467,6 +496,7 @@
     "syncing": "同步中",
     "syncNow": "立即同步",
     "appUpdate": {
+      "devNote": "开发运行与无 updater 配置的包不提供更新检查。",
       "available": "检测到可安装的新版本",
       "checkHint": "检查 GitHub Releases 上的最新正式版本",
       "autoCheck": "启动时自动检查更新",
@@ -514,6 +544,12 @@
       "reload": "重新加载"
     },
     "data": {
+      "exportAction": "导出",
+      "importAction": "导入(合并)",
+      "importConfirm": "确认导入",
+      "applyManifest": "应用环境清单",
+      "previewAndApply": "预览并应用",
+      "applyManifestConfirm": "确认应用清单",
       "exportFile": "导出文件",
       "export": "导出组织数据",
       "importFile": "导入文件",
@@ -542,6 +578,9 @@
       "importScenario": "导入场景"
     },
     "skillset": {
+      "applyProfile": "应用",
+      "applyProfileConfirm": "确认应用 Profile",
+      "empty": "还没有环境快照",
       "projectLock": "项目锁定清单",
       "projectHelp": "导出项目内受管 Skill 到项目根目录的 skillmate.toml；路径和记录顺序会规范化，适合提交到版本库。",
       "exportProject": "导出项目锁定清单",
@@ -597,6 +636,7 @@
     "diagnostics": "扫描诊断 %{count}"
   },
   "updates": {
+    "checkedSummary": "检查完成,%{count} 个可更新",
     "checkAll": "检查更新",
     "current": "当前",
     "state": {
@@ -634,6 +674,12 @@
     "unmanaged": "未托管"
   },
   "install": {
+    "assistant": "目标助手",
+    "mode": {
+      "library": "仅入库",
+      "copy": "全局复制",
+      "symlink": "项目软链"
+    },
     "title": "添加 Skill",
     "source": "Skill 来源",
     "sourcePlaceholder": "Git URL、owner/repo、GitHub tree URL 或本地目录",
@@ -695,6 +741,7 @@
       "optionalModel": "可选模型辅助识别"
     },
     "action": {
+      "analyze": "分析",
       "selectSkill": "请先选择 Skill",
       "add": "添加到库",
       "enable": "启用",
@@ -814,6 +861,7 @@
     "cancel": "取消"
   },
   "sort": {
+    "updates": "有更新优先",
     "name": "名称",
     "time": "时间"
   },
