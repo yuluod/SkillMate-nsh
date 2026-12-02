@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NSH_VERSION: "0.8.0"
+  # 安装脚本按 NSH_VERSION 拼 releases/download/<tag>/ 的地址,发布 tag 带 v 前缀。
+  NSH_VERSION: "v0.8.0"
 
 jobs:
   check-and-test:
