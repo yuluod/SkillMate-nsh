@@ -11,6 +11,7 @@
 - 「项目核验」面板改为按助手分组展示（此前把返回值显示成一长串 JSON）
 - 安装弹窗三个模式按钮的无障碍标签改用翻译文案，并带选中状态
 - 新增 GitHub Actions（`check-and-test` 与 `windows-installer` 两个 job，后者构建安装包）
+- 打 `v*` tag 触发 `release` job：签名 `latest.json`（私钥存于仓库 Actions Secret `NSH_UPDATE_KEY`）并自动发布 GitHub Release
 - 重写 README（原为 `nsh init` 模板原文）；新增本 CHANGELOG
 
 ## 0.1.1 - 2026-11-27

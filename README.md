@@ -40,4 +40,10 @@ NSH 生成的文件都在 `.nsh/`（runner 源码 `.nsh/rust/`，产物 `.nsh/ou
 
 ## 版本与发布
 
-版本与 build 号在 `nsh.json`，变更记录见 [CHANGELOG.md](CHANGELOG.md)。改版本 → 更新 CHANGELOG → push 后，CI 构建的安装包与更新包在对应 workflow run 的 artifact 里下载。应用内更新还需把签名的 `latest.json` 发布到 GitHub Releases（私钥只在本地，`nsh update-manifest` 手工生成）。
+版本与 build 号在 `nsh.json`，变更记录见 [CHANGELOG.md](CHANGELOG.md)。发布 = 改版本 → 更新 CHANGELOG → 打 `v<版本号>` 的 tag 并推送：
+
+```sh
+git tag v0.1.2 && git push origin v0.1.2
+```
+
+CI 会跑 check/test、构建便携包与安装包，然后用仓库 Secret `NSH_UPDATE_KEY`（`nsh keygen` 的 `.secret`，对应 nsh.json 里的 `updater.publicKey`；本地私钥在 `C:\Users\luosh\.nsh-keys\SkillMate-nsh\`）签出 `latest.json`，把安装包、便携包、更新包和 `latest.json` 一起发布成 GitHub Release，应用内更新即可收到。tag 必须与 nsh.json 的版本一致，CHANGELOG 里要有对应版本的段落（作为发布说明）。
