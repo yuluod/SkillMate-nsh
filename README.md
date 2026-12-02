@@ -1,37 +1,43 @@
-# SkillMate
+# SkillMate（NSH 版）
 
-A TSX app with a Rust crate of its own: `App.tsx` is the app, and the directory is also a crate (`Cargo.toml`,
-`src/lib.rs`; `nsh.json` `"rust": "."`) whose `#[native_module("skillmate/native")]` exports a component (`Badge`), a
-module (`Format`) and a class (`Counter`) that `App.tsx` imports from `skillmate/native`.
+SkillMate 的 NSH 实现：界面（TSX）与命令壳层用 [NSH](https://github.com/longbridge/nsh)（Longbridge 的纯 Rust 自绘 UI 框架）重写，业务核心与主仓库 [SkillMate](https://github.com/yuluod/SkillMate)（Tauri 版）同源。
 
-```sh
-nsh run                      # this machine's backend; --target ios, android, web, macos, linux, windows or gpui
-nsh check                    # cargo check of the crate, then type checks App.tsx against the declarations generated from it
-nsh test                     # cargo test, then App.test.tsx, headless; --target to run it on a platform
-nsh package --target web     # or ios, android, macos, linux, windows
-```
+- `core/skillmate-core/` — 从主仓库 `src-tauri` 剥离的业务核心（纯库，无 Tauri 依赖）
+- `src/lib.rs` — `#[module("skillmate/native")]` 命令壳层，67 个命令对齐主仓库 v0.1.2
+- `App.tsx`、`src/` — 界面（概览/技能库/启用位置/应用场景/设置 + 十余个浮层），图标在 `src/assets/`（TSX import 随包发布）
+- `locales/` — 界面翻译；翻译 key 有生成类型，`nsh check` 会校验每一次调用
+- `nsh.json` — 应用配置（版本、updater、capabilities、图标）
 
-`nsh` describes the crate's exports with a small program of the crate and builds the app's hosts with it linked in.
-TSX edits are hot updates; Rust edits rebuild and restart the app. The first build writes the crate's TypeScript declarations into
-`.nsh/types/skillmate/native.d.ts`, doc comments included.
+应用数据目录独立为 `skillmate-nsh`，不与 Tauri 版共库。
 
-A function or a member runs the way its Rust signature says: one that is not `async` runs inside the TSX call and
-returns its value (`Format.times(2)`, `counter.count`); an `async fn` returns a Promise and runs as a task with NSH's
-services; a module function taking `cx: &mut ModuleCx` reaches the platform in order with the UI and returns a Promise.
-Register more in `src/lib.rs` with `registry.register::<…>()` (components), `registry.module::<…>()` and
-`registry.class::<…>()`.
+## 环境
 
-The `nsh` commands build the app's hosts from the NSH crates `Cargo.toml` depends on: crates.io's at the version of the
-`nsh` you run (keep the `nsh-*` dependencies at that version when you upgrade `nsh`), or an NSH checkout's by path.
+- [nsh](https://nsh.dev) CLI，**版本须与 `Cargo.toml` 的 `nsh-*` 依赖一致**（当前 0.8.0），Windows 下 PowerShell：
 
-NSH-generated files stay in `.nsh/`: runner sources in `.nsh/rust/` and default packages in `.nsh/out/`.
-Cargo keeps its normal `target/` directory and respects your existing `CARGO_TARGET_DIR`.
+  ```powershell
+  irm https://nsh.dev/install.ps1 | iex
+  ```
 
-We recommend building with [huacnlee/cargo](https://github.com/huacnlee/cargo), the Cargo NSH is developed with: a
-drop-in fork that builds each dependency once for all your projects and Git worktrees and keeps its build directory
-under a size limit on its own, with nothing to configure. It builds under `~/.cargo/targets/` and still puts the
-binaries in `target/`; it replaces `~/.cargo/bin/cargo`, and its README says how to put rustup's back.
+- Rust stable（Cargo）
+- 打 Windows 安装包需要 [Inno Setup 6](https://jrsoftware.org/isinfo.php)（只打便携 zip 则不需要）
+
+## 常用命令
 
 ```sh
-curl -fsSL https://huacnlee.github.io/cargo/install.sh | sh     # Windows: irm https://huacnlee.github.io/cargo/install.ps1 | iex
+nsh run                      # 本机运行；--target ios, android, web, macos, linux, windows
+nsh check                    # cargo check + App.tsx 类型检查（含翻译 key 校验）
+nsh test                     # cargo test + App.test.tsx 无头运行
+nsh package --target windows # 打包便携 zip 与更新 zip；装了 Inno Setup 再出安装包
 ```
+
+产物在 `.nsh/out/`：`SkillMate.zip`、`SkillMate-<版本>-windows-x86_64.zip`、`SkillMate-setup.exe`。
+
+NSH 生成的文件都在 `.nsh/`（runner 源码 `.nsh/rust/`，产物 `.nsh/out/`）；Cargo 用常规 `target/`，尊重 `CARGO_TARGET_DIR`。开发机可选装 [huacnlee/cargo](https://github.com/huacnlee/cargo) 控制构建目录的体积。
+
+## CI
+
+`.github/workflows/ci.yml`：push `master`、PR 或手动触发。在 `windows-latest` 上跑 `nsh check` 与 `nsh test`，并构建 Windows 便携包与安装包，产物上传为 workflow artifact。nsh CLI 版本钉在 workflow 的 `NSH_VERSION`，升级依赖时一并更新。
+
+## 版本与发布
+
+版本与 build 号在 `nsh.json`，变更记录见 [CHANGELOG.md](CHANGELOG.md)。改版本 → 更新 CHANGELOG → push 后，CI 构建的安装包与更新包在对应 workflow run 的 artifact 里下载。应用内更新还需把签名的 `latest.json` 发布到 GitHub Releases（私钥只在本地，`nsh update-manifest` 手工生成）。
