@@ -1,0 +1,70 @@
+# push master / PR / 手动：nsh check + nsh test，并构建 Windows 便携包与安装包。
+# NSH_VERSION 钉住 CLI 版本，须与 Cargo.toml 的 nsh-* 依赖一致，升级时一并更新。
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NSH_VERSION: "0.8.0"
+
+jobs:
+  check-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install nsh ${{ env.NSH_VERSION }}
+        shell: pwsh
+        run: |
+          $env:NSH_VERSION = '${{ env.NSH_VERSION }}'
+          irm https://nsh.dev/install.ps1 | iex
+          Add-Content $env:GITHUB_PATH "$env:LOCALAPPDATA\nsh\bin"
+      - run: nsh check
+      - run: nsh test
+
+  windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install nsh ${{ env.NSH_VERSION }}
+        shell: pwsh
+        run: |
+          $env:NSH_VERSION = '${{ env.NSH_VERSION }}'
+          irm https://nsh.dev/install.ps1 | iex
+          Add-Content $env:GITHUB_PATH "$env:LOCALAPPDATA\nsh\bin"
+      - name: Ensure Inno Setup 6
+        shell: pwsh
+        run: |
+          if ((Get-Command ISCC.exe -ErrorAction SilentlyContinue) -or
+              (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            "Inno Setup already present"
+          } else {
+            choco install innosetup -y --no-progress
+          }
+      - run: nsh package --target windows
+      - name: Verify the installer
+        shell: pwsh
+        run: |
+          Get-ChildItem .nsh/out -File | ForEach-Object { '{0,12:N0}  {1}' -f $_.Length, $_.Name }
+          if (-not @(Get-ChildItem .nsh/out -Filter *-setup.exe -File)) {
+            throw "installer missing: nsh package did not produce .nsh/out/*-setup.exe"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkillMate-windows-x86_64
+          path: |
+            .nsh/out/SkillMate.zip
+            .nsh/out/SkillMate-*-windows-x86_64.zip
+            .nsh/out/SkillMate-setup.exe
+          if-no-files-found: error
