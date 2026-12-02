@@ -115,25 +115,31 @@ function renderInstallModal() {
         </View>
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        {(["library", "copy", "symlink"] as const).map((modeValue) => (
-          <Text
-            role="button"
-            accessibilityLabel={modeValue}
-            onPress={() => {
-              installContext.set({ ...context, installMode: modeValue });
-              installPreview.set(null);
-            }}
-            style={{
-              color: context.installMode === modeValue ? token("primary") : token("muted-foreground"),
-              fontSize: 12,
-              fontWeight: context.installMode === modeValue ? "650" : "400",
-              paddingHorizontal: 8,
-              paddingVertical: 3,
-            }}
-          >
-            {modeValue === "library" ? t("install.mode.library") : modeValue === "copy" ? t("install.mode.copy") : t("install.mode.symlink")}
-          </Text>
-        ))}
+        {(["library", "copy", "symlink"] as const).map((modeValue) => {
+          // 无障碍标签用翻译后的模式名,而不是内部 id。
+          const label = modeValue === "library" ? t("install.mode.library") : modeValue === "copy" ? t("install.mode.copy") : t("install.mode.symlink");
+          const active = context.installMode === modeValue;
+          return (
+            <Text
+              role="button"
+              accessibilityLabel={label}
+              accessibilityState={active ? { selected: true } : undefined}
+              onPress={() => {
+                installContext.set({ ...context, installMode: modeValue });
+                installPreview.set(null);
+              }}
+              style={{
+                color: active ? token("primary") : token("muted-foreground"),
+                fontSize: 12,
+                fontWeight: active ? "650" : "400",
+                paddingHorizontal: 8,
+                paddingVertical: 3,
+              }}
+            >
+              {label}
+            </Text>
+          );
+        })}
       </View>
       {preview ? (
         <View style={{ gap: 4 }}>
