@@ -36,7 +36,7 @@ NSH 生成的文件都在 `.nsh/`（runner 源码 `.nsh/rust/`，产物 `.nsh/ou
 
 ## CI
 
-`.github/workflows/ci.yml`：push `master`、push `v*` tag、PR 或手动触发。在 `windows-latest` 上跑 `nsh check` 与 `nsh test`，并构建 Windows 便携包与安装包，产物上传为 workflow artifact。nsh CLI 版本钉在 workflow 的 `NSH_VERSION`，升级依赖时一并更新。
+`.github/workflows/ci.yml`：push `master`、push `v*` tag、PR 或手动触发。跑 `nsh check` 与 `nsh test`（Windows），并构建三个平台的包：Windows（含 Inno Setup 安装包）、macOS aarch64（`.tar.gz`，内含 .app）、Linux x86_64（`.tar.gz`，运行需 GTK 4 与 WebKitGTK 6.0），产物上传为 workflow artifact。nsh CLI 版本钉在 workflow 的 `NSH_VERSION`，升级依赖时一并更新。
 
 ## 版本与发布
 
@@ -46,4 +46,4 @@ NSH 生成的文件都在 `.nsh/`（runner 源码 `.nsh/rust/`，产物 `.nsh/ou
 git tag v0.1.2 && git push origin v0.1.2
 ```
 
-CI 会跑 check/test、构建便携包与安装包，然后用仓库 Secret `NSH_UPDATE_KEY`（`nsh keygen` 的 `.secret`，对应 nsh.json 里的 `updater.publicKey`；本地私钥在 `C:\Users\luosh\.nsh-keys\SkillMate-nsh\`）签出 `latest.json` 与 `latest.json.sig`，把安装包、便携包、更新包和这两个更新清单文件一起发布成 GitHub Release，应用内更新即可收到。tag 必须与 nsh.json 的版本一致，CHANGELOG 里要有对应版本的段落（作为发布说明）。
+CI 会跑 check/test、构建三平台的包，然后用仓库 Secret `NSH_UPDATE_KEY`（`nsh keygen` 的 `.secret`，对应 nsh.json 里的 `updater.publicKey`；本地私钥在 `C:\Users\luosh\.nsh-keys\SkillMate-nsh\`）签出 `latest.json` 与 `latest.json.sig`（更新清单覆盖 Windows/macOS/Linux 三平台），把各平台安装包/便携包/更新包和这两个更新清单文件一起发布成 GitHub Release，应用内更新即可收到。tag 必须与 nsh.json 的版本一致，CHANGELOG 里要有对应版本的段落（作为发布说明）。

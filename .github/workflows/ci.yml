@@ -1,5 +1,6 @@
-# push master / PR / 手动：nsh check + nsh test，并构建 Windows 便携包与安装包；
-# push v* tag 时额外签名并发布 GitHub Release。
+# push master / PR / 手动：nsh check + nsh test，并构建 Windows（含 Inno Setup 安装包）、
+# macOS（aarch64）与 Linux（x86_64）三个平台的包；push v* tag 时额外签名并发布 GitHub
+# Release，latest.json 覆盖三平台。
 # NSH_VERSION 钉住 CLI 版本，须与 Cargo.toml 的 nsh-* 依赖一致，升级时一并更新。
 name: CI
 
@@ -34,7 +35,7 @@ jobs:
       - run: nsh check
       - run: nsh test
 
-  windows-installer:
+  windows:
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -72,13 +73,62 @@ jobs:
             .nsh/out/SkillMate-setup.exe
           if-no-files-found: error
 
+  # macOS 的更新归档是 .tar.gz（.app bundle 打在里面），无签名身份时 ad-hoc 签名。
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install nsh ${{ env.NSH_VERSION }}
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: nsh package --target macos
+      - name: Verify the package
+        run: |
+          ls -la .nsh/out
+          test -s .nsh/out/SkillMate-*-macos-*.tar.gz || { echo "no macOS update archive" >&2; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkillMate-macos-aarch64
+          path: .nsh/out/SkillMate-*-macos-*.tar.gz
+          if-no-files-found: error
+
+  # Rust 应用打包要在编译时链接 GTK/WebKit，装上游 CI 同款的 -dev 包；
+  # 归档是 .tar.gz，含可执行文件、.desktop 与图标。
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install the libraries the Linux runner links
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev libgtk-4-dev libwebkitgtk-6.0-dev pkg-config
+      - name: Install nsh ${{ env.NSH_VERSION }}
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: nsh package --target linux
+      - name: Verify the package
+        run: |
+          ls -la .nsh/out
+          test -s .nsh/out/SkillMate-*-linux-*.tar.gz || { echo "no Linux update archive" >&2; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkillMate-linux-x86_64
+          path: .nsh/out/SkillMate-*-linux-*.tar.gz
+          if-no-files-found: error
+
   # 打 v* tag 触发：下载同一 run 的产物，用仓库 Secret（NSH_UPDATE_KEY，
   # 即 `nsh keygen` 的 .secret，对应 nsh.json 的 updater.publicKey）签出
   # latest.json，连同安装包/便携包/更新包发布 GitHub Release。Tag 必须与
   # nsh.json 的 version 一致（v + 版本号）。
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [check-and-test, windows-installer]
+    needs: [check-and-test, windows, macos, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -91,7 +141,6 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v4
         with:
-          name: SkillMate-windows-x86_64
           path: dist
       - name: Sign the update manifest
         env:
@@ -118,7 +167,9 @@ jobs:
             --key key.secret \
             --base-url "https://github.com/yuluod/SkillMate-nsh/releases/download/$tag" \
             --notes notes.md \
-            "dist/SkillMate-$version-windows-x86_64.zip"
+            "dist/SkillMate-windows-x86_64/SkillMate-$version-windows-x86_64.zip" \
+            "dist/SkillMate-macos-aarch64/SkillMate-$version-macos-aarch64.tar.gz" \
+            "dist/SkillMate-linux-x86_64/SkillMate-$version-linux-x86_64.tar.gz"
           test -s latest.json
           test -s latest.json.sig
       - name: Publish the release
@@ -127,6 +178,13 @@ jobs:
         run: |
           version="$(jq -r .version nsh.json)"
           tag="${{ github.ref_name }}"
-          files=(latest.json latest.json.sig "dist/SkillMate-$version-windows-x86_64.zip" "dist/SkillMate-setup.exe" "dist/SkillMate.zip")
+          files=(
+            latest.json latest.json.sig
+            "dist/SkillMate-windows-x86_64/SkillMate-$version-windows-x86_64.zip"
+            "dist/SkillMate-windows-x86_64/SkillMate-setup.exe"
+            "dist/SkillMate-windows-x86_64/SkillMate.zip"
+            "dist/SkillMate-macos-aarch64/SkillMate-$version-macos-aarch64.tar.gz"
+            "dist/SkillMate-linux-x86_64/SkillMate-$version-linux-x86_64.tar.gz"
+          )
           gh release create "$tag" --title "SkillMate $version" --notes-file notes.md "${files[@]}" \
             || gh release upload "$tag" --clobber "${files[@]}"
