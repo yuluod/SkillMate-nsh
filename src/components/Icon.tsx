@@ -33,6 +33,12 @@ import vscode from "../assets/brands/vscode.svg";
 import windsurf from "../assets/brands/windsurf.svg";
 import zcode from "../assets/brands/zcode.png";
 import zed from "../assets/brands/zed.png";
+import grok from "../assets/brands/grok.svg";
+import pi from "../assets/brands/pi.svg";
+import omp from "../assets/brands/omp.svg";
+import hermes from "../assets/brands/hermes.svg";
+import codebuddy from "../assets/brands/codebuddy.svg";
+import antigravity from "../assets/brands/antigravity.svg";
 
 const ICONS: Record<string, ImageAsset> = {
   dashboard,
@@ -73,6 +79,12 @@ const BRANDS: Record<string, ImageAsset> = {
   windsurf,
   zcode,
   zed,
+  grok,
+  pi,
+  omp,
+  hermes,
+  codebuddy,
+  antigravity,
 };
 
 // 单色 UI 图标;tintColor 在 style 表达式里读取 token,主题切换即换色。
