@@ -1,5 +1,11 @@
 # 更新日志
 
+## 0.2.0 - 2026-12-03
+
+- 新增 6 个 Agent 平台，平台总数 11 → 17：Grok Build（`~/.grok/skills`）、Pi（`~/.pi/agent/skills`，兼容共享 `~/.agents/skills`）、Oh My Pi（`~/.omp/agent/skills`）、Hermes Agent（`~/.hermes/skills`，项目级同时发现共享 `.agents/skills`）、CodeBuddy（`~/.codebuddy/skills`，覆盖 WorkBuddy Code）、Antigravity（全局 `~/.gemini/config/skills`，三发行版通用；项目级 `.agents/skills`）。目录约定均经各工具官方文档核实，与主仓库 v0.2.0 同步
+- CI 触发拆分：普通提交只跑 `nsh check` / `nsh test`，`v*` tag 才做三平台打包与发布
+- README 整体迁移主仓库产品文档（功能概览、核心模型、平台目录表、来源与更新责任、命令行、可靠性与数据边界等），并按 NSH 版实际情况适配
+
 ## 0.1.2 - 2026-12-02
 
 - nsh 升级至 0.8.0（CLI 与 `nsh-core` 等依赖同步）；`nsh-core` 显式开启 `svg` feature（SVG 图标渲染依赖它，0.8.0 起资源缺失会在编译期报错）
