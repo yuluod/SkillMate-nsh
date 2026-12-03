@@ -36,7 +36,7 @@ NSH 生成的文件都在 `.nsh/`（runner 源码 `.nsh/rust/`，产物 `.nsh/ou
 
 ## CI
 
-`.github/workflows/ci.yml`：push `master`、push `v*` tag、PR 或手动触发。跑 `nsh check` 与 `nsh test`（Windows），并构建三个平台的包：Windows（含 Inno Setup 安装包）、macOS aarch64（`.tar.gz`，内含 .app）、Linux x86_64（`.tar.gz`，运行需 GTK 4 与 WebKitGTK 6.0），产物上传为 workflow artifact。nsh CLI 版本钉在 workflow 的 `NSH_VERSION`，升级依赖时一并更新。
+`.github/workflows/ci.yml`：普通提交（push `master`、PR、手动）只跑 `nsh check` 与 `nsh test`；push `v<版本号>` tag 才走全平台打包——Windows（含 Inno Setup 安装包）、macOS aarch64（`.tar.gz`，内含 .app）、Linux x86_64（`.tar.gz`，运行需 GTK 4 与 WebKitGTK 6.0）——并签名发布 GitHub Release。nsh CLI 版本钉在 workflow 的 `NSH_VERSION`，升级依赖时一并更新。
 
 ## 版本与发布
 
